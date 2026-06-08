@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Correlaciones: Pearson, Spearman y Kendall</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f5f5f5; color: #111; min-height: 100vh; }
+
+  header {
+    background: #000; color: #fff; padding: 1.25rem 2rem;
+    display: flex; align-items: center; gap: 12px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+  header span { font-size: 12px; color: #aaa; margin-left: auto; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  .nav { display: flex; gap: 8px; margin-bottom: 2rem; flex-wrap: wrap; }
+  .nav-btn {
+    padding: 8px 18px; border-radius: 999px; border: 1.5px solid #ccc;
+    background: #fff; color: #555; font-size: 13px; cursor: pointer;
+    font-family: Arial, sans-serif; transition: all 0.15s;
+  }
+  .nav-btn.active { background: #000; color: #fff; border-color: #000; }
+  .nav-btn:hover:not(.active) { background: #eee; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    color: #888; text-transform: uppercase; margin-bottom: 14px;
+  }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 1.5rem; }
+
+  .card {
+    border: 1px solid #ddd; border-radius: 10px; padding: 1.25rem;
+    background: #fff;
+  }
+  .card-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; margin-bottom: 10px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .badge-blue { background: #ddeeff; color: #003a6b; }
+  .badge-teal { background: #d8f5ea; color: #004d30; }
+  .badge-purple { background: #ece8ff; color: #2d1e7a; }
+
+  .card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .card p { font-size: 13px; color: #444; line-height: 1.6; margin-bottom: 10px; }
+  .card ul { padding-left: 16px; }
+  .card ul li { font-size: 13px; color: #444; line-height: 1.7; }
+
+  .formula-box {
+    margin-top: 12px; padding: 8px 12px; border-radius: 6px;
+    font-size: 12px; font-family: 'Courier New', monospace;
+    color: #333; border: 1px solid #ddd; background: #f9f9f9;
+  }
+
+  .info-card {
+    border: 1px solid #ddd; border-radius: 10px; padding: 1.25rem;
+    background: #fff; margin-bottom: 1rem;
+  }
+  .info-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .info-card p { font-size: 13px; color: #444; line-height: 1.75; }
+
+  .case-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .case-tab {
+    padding: 7px 16px; border-radius: 6px; border: 1.5px solid #ccc;
+    font-size: 13px; cursor: pointer; font-family: Arial, sans-serif;
+    background: #fff; color: #555; transition: all 0.12s;
+  }
+  .case-tab.active-p { background: #000; color: #fff; border-color: #000; }
+  .case-tab.active-s { background: #004d30; color: #fff; border-color: #004d30; }
+  .case-tab.active-k { background: #2d1e7a; color: #fff; border-color: #2d1e7a; }
+
+  .case-content { display: none; }
+  .case-content.visible { display: block; }
+
+  .case-card {
+    border: 1px solid #ddd; border-radius: 10px; padding: 1.25rem;
+    background: #fff; margin-bottom: 12px;
+  }
+  .case-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .case-card p { font-size: 13px; color: #444; line-height: 1.6; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    padding: 10px 14px; text-align: left; font-weight: 700; font-size: 12px;
+    color: #555; border-bottom: 2px solid #111; background: #fafafa;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid #eee; color: #222; vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9f9f9; }
+  .th-p { color: #003a6b !important; }
+  .th-s { color: #004d30 !important; }
+  .th-k { color: #2d1e7a !important; }
+  .check { color: #007a45; font-weight: 700; }
+  .cross { color: #a80000; font-weight: 700; }
+  .partial { color: #7a5200; font-weight: 700; }
+
+  .legend { font-size: 12px; color: #666; margin-top: 10px; }
+
+  .quiz-q { margin-bottom: 1.75rem; }
+  .quiz-q p { font-size: 14px; font-weight: 700; color: #111; margin-bottom: 10px; line-height: 1.5; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 6px; }
+  .quiz-opt {
+    padding: 10px 14px; border-radius: 6px; border: 1px solid #ccc;
+    background: #fff; color: #111; font-size: 13px; cursor: pointer;
+    text-align: left; font-family: Arial, sans-serif; transition: all 0.12s;
+  }
+  .quiz-opt:hover:not(:disabled) { background: #f0f0f0; }
+  .quiz-opt.correct { background: #d8f5ea; border-color: #1D9E75; color: #004d30; font-weight: 700; }
+  .quiz-opt.wrong { background: #fde8e8; border-color: #c00; color: #5a0000; }
+  .quiz-opt:disabled { cursor: default; }
+
+  .feedback {
+    font-size: 12px; margin-top: 8px; padding: 8px 12px;
+    border-radius: 6px; line-height: 1.55; display: none;
+  }
+  .feedback.ok { background: #d8f5ea; color: #004d30; border: 1px solid #9fdfc5; }
+  .feedback.fail { background: #fde8e8; color: #5a0000; border: 1px solid #f5b3b3; }
+
+  .progress-row { display: flex; gap: 5px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .prog-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #ddd; border: 1px solid #bbb; transition: background 0.2s;
+  }
+  .prog-dot.done-ok { background: #1D9E75; border-color: #1D9E75; }
+  .prog-dot.done-fail { background: #c00; border-color: #c00; }
+
+  .score-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 2rem; padding: 1.25rem 1.5rem;
+    border-radius: 10px; border: 2px solid #111; background: #fff;
+  }
+  .score-num { font-size: 32px; font-weight: 700; color: #111; }
+  .score-label { font-size: 13px; color: #555; margin-top: 2px; }
+  .reset-btn {
+    padding: 10px 20px; border-radius: 999px; border: 1.5px solid #111;
+    background: #fff; font-size: 13px; cursor: pointer;
+    font-family: Arial, sans-serif; font-weight: 700;
+    transition: all 0.12s;
+  }
+  .reset-btn:hover { background: #111; color: #fff; }
+
+  footer {
+    text-align: center; font-size: 11px; color: #aaa;
+    padding: 1.5rem; border-top: 1px solid #eee; margin-top: 2rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div style="font-size:10px; color:#aaa; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:2px;">AntoMatic Tools</div>
+    <h1>Correlaciones: Pearson, Spearman y Kendall</h1>
+  </div>
+  <span>EPG · UNASAM · 2026</span>
+</header>
+
+<div class="container">
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showSection('desc')">① Descripción</button>
+    <button class="nav-btn" onclick="showSection('cases')">② Casos prácticos</button>
+    <button class="nav-btn" onclick="showSection('table')">③ Comparación</button>
+    <button class="nav-btn" onclick="showSection('quiz')">④ Test</button>
+  </div>
+
+  <!-- DESCRIPCIÓN -->
+  <div class="section active" id="desc">
+    <div class="section-label">¿Qué mide cada coeficiente?</div>
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-badge badge-blue">Paramétrico</span>
+        <h3>Pearson (r)</h3>
+        <p>Mide la <strong>relación lineal</strong> entre dos variables continuas. Es el más potente cuando se cumplen sus supuestos.</p>
+        <ul>
+          <li>Variables de intervalo o razón</li>
+          <li>Distribución normal bivariada</li>
+          <li>Relación lineal entre variables</li>
+          <li>Sin datos atípicos (outliers)</li>
+          <li>Observaciones independientes</li>
+        </ul>
+        <div class="formula-box">r = Σ(x−x̄)(y−ȳ) / √[Σ(x−x̄)²·Σ(y−ȳ)²]</div>
+      </div>
+      <div class="card">
+        <span class="card-badge badge-teal">No paramétrico</span>
+        <h3>Spearman (ρ)</h3>
+        <p>Mide la <strong>asociación monotónica</strong> usando rangos. Más flexible y robusto que Pearson.</p>
+        <ul>
+          <li>Variables ordinales, de intervalo o razón</li>
+          <li>No requiere normalidad</li>
+          <li>Robusto ante datos atípicos</li>
+          <li>Relación monotónica (no lineal)</li>
+          <li>Ideal para escala Likert</li>
+        </ul>
+        <div class="formula-box">ρ = 1 − (6·Σd²) / (n·(n²−1))</div>
+      </div>
+      <div class="card">
+        <span class="card-badge badge-purple">No paramétrico</span>
+        <h3>Kendall (τ)</h3>
+        <p>Mide la <strong>concordancia entre rankings</strong>. Más estable en muestras pequeñas y mejor interpretabilidad.</p>
+        <ul>
+          <li>Variables ordinales o de ranking</li>
+          <li>No requiere normalidad</li>
+          <li>Excelente para comparar jueces/expertos</li>
+          <li>Recomendado en muestras pequeñas</li>
+          <li>Pares concordantes vs. discordantes</li>
+        </ul>
+        <div class="formula-box">τ = (P − Q) / √[(P+Q+T)(P+Q+U)]</div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>¿Cuándo usar cada uno?</h3>
+      <p>
+        Usa <strong>Pearson</strong> cuando tus variables sean numéricas continuas, los datos tengan distribución normal y la relación sea lineal.<br><br>
+        Usa <strong>Spearman</strong> cuando los datos sean ordinales (escala Likert), no sigan distribución normal, o haya presencia de datos atípicos. Es el más usado en tesis con cuestionarios.<br><br>
+        Usa <strong>Kendall</strong> cuando quieras comparar rankings de expertos o jueces, o cuando trabajes con muestras pequeñas donde la concordancia es el objetivo principal.
+      </p>
+    </div>
+
+    <div class="info-card">
+      <h3>¿Qué es una relación monotónica?</h3>
+      <p>Una relación es <strong>monotónica</strong> cuando, a medida que una variable aumenta, la otra también aumenta (o también disminuye) de forma consistente, <em>sin necesidad de que sea una línea recta</em>. Por eso Spearman y Kendall son más flexibles que Pearson, que exige linealidad estricta.</p>
+    </div>
+  </div>
+
+  <!-- CASOS PRÁCTICOS -->
+  <div class="section" id="cases">
+    <div class="section-label">Selecciona un coeficiente para ver casos</div>
+    <div class="case-tabs">
+      <button class="case-tab active-p" id="tab-p" onclick="showCase('p')">Pearson</button>
+      <button class="case-tab" id="tab-s" onclick="showCase('s')">Spearman</button>
+      <button class="case-tab" id="tab-k" onclick="showCase('k')">Kendall</button>
+    </div>
+
+    <div class="case-content visible" id="case-p">
+      <div class="case-card">
+        <h4>📐 Caso 1 — Altura y peso de estudiantes</h4>
+        <p>Se midió la talla (cm) y el peso (kg) de 80 estudiantes universitarios. Ambas variables son continuas, siguen distribución normal y la relación es lineal. <strong>→ Se usa Pearson.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>📐 Caso 2 — Horas de estudio y nota final</h4>
+        <p>Se registraron las horas semanales de estudio y las calificaciones finales (0–20) de alumnos de posgrado. Las variables son numéricas continuas y no se detectaron valores atípicos. <strong>→ Se usa Pearson.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>📐 Caso 3 — Inversión en publicidad y ventas</h4>
+        <p>Una empresa registró el gasto mensual en marketing (soles) y las ventas mensuales durante 3 años. Se verificó normalidad y linealidad con gráfico de dispersión. <strong>→ Se usa Pearson.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>📐 Caso 4 — Temperatura y consumo de energía</h4>
+        <p>Datos climáticos y de consumo eléctrico mensual de una planta industrial. Variables de razón, sin outliers, con clara tendencia lineal. <strong>→ Se usa Pearson.</strong></p>
+      </div>
+    </div>
+
+    <div class="case-content" id="case-s">
+      <div class="case-card">
+        <h4>📊 Caso 1 — Satisfacción laboral y compromiso organizacional</h4>
+        <p>Encuesta con escala Likert 1–5 aplicada a trabajadores de una municipalidad. Ambas variables son ordinales. <strong>→ Se usa Spearman (Rho).</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>📊 Caso 2 — Nivel educativo y percepción de calidad de servicio</h4>
+        <p>Se clasificó el nivel educativo (primaria / secundaria / superior) y se aplicó una escala ordinal de percepción. Los datos no siguen distribución normal. <strong>→ Se usa Spearman.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>📊 Caso 3 — Ingresos y acceso a tecnología (con outliers)</h4>
+        <p>Base de datos de hogares con gran dispersión en ingresos (presencia de valores extremos). Al convertir a rangos se elimina el efecto de los outliers. <strong>→ Se usa Spearman.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>📊 Caso 4 — Liderazgo transformacional y desempeño docente</h4>
+        <p>Cuestionario de 30 ítems en escala Likert (1–5) sobre estilos de liderazgo y desempeño. Instrumento de medición ordinal, típico en tesis de administración y educación. <strong>→ Se usa Spearman.</strong></p>
+      </div>
+    </div>
+
+    <div class="case-content" id="case-k">
+      <div class="case-card">
+        <h4>🏅 Caso 1 — Ranking de postulantes por dos jurados</h4>
+        <p>Dos evaluadores ordenaron a 10 postulantes de un concurso docente según su desempeño. Se quiere medir el nivel de concordancia entre ambos jurados. <strong>→ Se usa Kendall (τ).</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>🏅 Caso 2 — Preferencia de marcas por expertos de marketing</h4>
+        <p>Tres expertos ordenaron 6 marcas de menor a mayor preferencia. Muestra pequeña, datos de ranking puro. Se busca concordancia entre expertos. <strong>→ Se usa Kendall.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>🏅 Caso 3 — Evaluación de tesis por asesor y revisor</h4>
+        <p>Asesor y revisor evaluaron independientemente 8 tesis asignándoles un orden de calidad. Se busca concordancia con n reducido. <strong>→ Se usa Kendall.</strong></p>
+      </div>
+      <div class="case-card">
+        <h4>🏅 Caso 4 — Preferencia de estrategias didácticas</h4>
+        <p>Cinco docentes expertos ordenaron 7 estrategias de enseñanza según su efectividad percibida. Se analiza si los expertos comparten el mismo criterio de valoración. <strong>→ Se usa Kendall.</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA COMPARATIVA -->
+  <div class="section" id="table">
+    <div class="section-label">Diferencias y similitudes</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28%">Característica</th>
+            <th style="width:24%" class="th-p">Pearson (r)</th>
+            <th style="width:24%" class="th-s">Spearman (ρ)</th>
+            <th style="width:24%" class="th-k">Kendall (τ)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Tipo de prueba</td>
+            <td>Paramétrica</td>
+            <td>No paramétrica</td>
+            <td>No paramétrica</td>
+          </tr>
+          <tr>
+            <td>Tipo de relación medida</td>
+            <td>Lineal</td>
+            <td>Monotónica</td>
+            <td>Monotónica / concordancia</td>
+          </tr>
+          <tr>
+            <td>Escala mínima requerida</td>
+            <td>Intervalo / Razón</td>
+            <td>Ordinal, Intervalo, Razón</td>
+            <td>Ordinal / Rankings</td>
+          </tr>
+          <tr>
+            <td>Requiere normalidad</td>
+            <td><span class="check">✔ Sí</span></td>
+            <td><span class="cross">✘ No</span></td>
+            <td><span class="cross">✘ No</span></td>
+          </tr>
+          <tr>
+            <td>Robusto a outliers</td>
+            <td><span class="cross">✘ No</span></td>
+            <td><span class="check">✔ Sí</span></td>
+            <td><span class="check">✔ Sí</span></td>
+          </tr>
+          <tr>
+            <td>Sirve para escala Likert</td>
+            <td><span class="cross">✘ No</span></td>
+            <td><span class="check">✔ Sí</span></td>
+            <td><span class="check">✔ Sí</span></td>
+          </tr>
+          <tr>
+            <td>Recomendado en muestras pequeñas</td>
+            <td><span class="partial">~ Posible</span></td>
+            <td><span class="partial">~ Posible</span></td>
+            <td><span class="check">✔ Sí</span></td>
+          </tr>
+          <tr>
+            <td>Comparación de rankings</td>
+            <td><span class="cross">✘ No</span></td>
+            <td><span class="partial">~ Parcial</span></td>
+            <td><span class="check">✔ Ideal</span></td>
+          </tr>
+          <tr>
+            <td>Rango del coeficiente</td>
+            <td>−1 a +1</td>
+            <td>−1 a +1</td>
+            <td>−1 a +1</td>
+          </tr>
+          <tr>
+            <td>Indica dirección de relación</td>
+            <td><span class="check">✔ Sí</span></td>
+            <td><span class="check">✔ Sí</span></td>
+            <td><span class="check">✔ Sí</span></td>
+          </tr>
+          <tr>
+            <td>Usa rangos en el cálculo</td>
+            <td><span class="cross">✘ No</span></td>
+            <td><span class="check">✔ Sí</span></td>
+            <td><span class="check">✔ Sí (pares)</span></td>
+          </tr>
+          <tr>
+            <td>Sensible a no linealidad</td>
+            <td><span class="check">✔ Muy sensible</span></td>
+            <td><span class="cross">✘ No</span></td>
+            <td><span class="cross">✘ No</span></td>
+          </tr>
+          <tr>
+            <td>Uso típico en tesis (Perú)</td>
+            <td>Variables continuas / fisiológicas</td>
+            <td>Cuestionarios Likert (más común)</td>
+            <td>Rankings / juicio de expertos</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="legend" style="margin-top:10px;"><span class="check">✔</span> Cumple &nbsp;&nbsp; <span class="cross">✘</span> No cumple &nbsp;&nbsp; <span class="partial">~</span> Parcialmente</p>
+  </div>
+
+  <!-- TEST -->
+  <div class="section" id="quiz">
+    <div class="section-label">Test de comprensión — 10 preguntas</div>
+    <div class="progress-row" id="progress-row"></div>
+    <div id="quiz-container"></div>
+    <div class="score-bar" id="score-bar" style="display:none;">
+      <div>
+        <div class="score-num" id="score-num">0/10</div>
+        <div class="score-label">respuestas correctas</div>
+      </div>
+      <button class="reset-btn" onclick="resetQuiz()">↺ Reiniciar test</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  AntoMatic Tools · EPG UNASAM · Dr. Félix Antonio Lirio Loli · 2026
+</footer>
+
+<script>
+const questions = [
+  {
+    q: "¿Cuál coeficiente usarías si tus variables son altura (cm) y peso (kg), con distribución normal verificada?",
+    opts: ["Spearman", "Kendall", "Pearson", "Chi-cuadrado"],
+    ans: 2,
+    exp: "Pearson es el indicado: variables continuas de razón, distribución normal verificada y relación lineal esperada entre altura y peso."
+  },
+  {
+    q: "Un investigador aplica una encuesta con escala Likert (1–5) para medir motivación laboral y desempeño. ¿Qué coeficiente corresponde?",
+    opts: ["Pearson", "Spearman", "Kendall τ-b", "ANOVA"],
+    ans: 1,
+    exp: "Spearman es el apropiado para datos ordinales como las escalas Likert, sin requerir el supuesto de normalidad."
+  },
+  {
+    q: "Dos jueces ordenaron a 8 candidatos en un concurso. Se quiere saber si coinciden en sus evaluaciones. ¿Cuál usar?",
+    opts: ["Pearson", "Spearman", "Kendall", "Regresión lineal"],
+    ans: 2,
+    exp: "Kendall mide la concordancia entre rankings: exactamente lo que se necesita cuando dos evaluadores asignan un orden a los mismos sujetos."
+  },
+  {
+    q: "¿Cuál de estos supuestos NO requieren ni Spearman ni Kendall?",
+    opts: ["Observaciones pareadas", "Distribución normal de los datos", "Escala ordinal mínima", "Relación monotónica"],
+    ans: 1,
+    exp: "Spearman y Kendall son pruebas no paramétricas: no exigen que los datos sigan distribución normal, a diferencia de Pearson."
+  },
+  {
+    q: "Tienes datos de ingresos familiares con varios valores extremos muy altos. ¿Qué coeficiente es más adecuado?",
+    opts: ["Pearson, porque es el más potente", "Spearman, es robusto a outliers", "Kendall, elimina outliers automáticamente", "Ninguno, hay que eliminar outliers primero"],
+    ans: 1,
+    exp: "Spearman trabaja con rangos, por lo que no es sensible a valores extremos. Pearson se vería muy sesgado con outliers fuertes."
+  },
+  {
+    q: "¿Qué tienen en común Pearson, Spearman y Kendall?",
+    opts: ["Los tres requieren normalidad", "Los tres miden relaciones lineales", "Los tres tienen rango entre −1 y +1", "Los tres usan rangos en su cálculo"],
+    ans: 2,
+    exp: "Los tres coeficientes van de −1 a +1, e indican tanto la dirección (positivo/negativo) como la magnitud de la asociación."
+  },
+  {
+    q: "Un asesor y un revisor ordenaron 6 tesis de mejor a peor. Con solo 6 observaciones, ¿cuál coeficiente es más recomendado?",
+    opts: ["Pearson", "Spearman", "Kendall", "Da igual, todos funcionan igual con n pequeño"],
+    ans: 2,
+    exp: "Kendall es preferido en muestras pequeñas y es el coeficiente más interpretable para medir concordancia entre evaluadores."
+  },
+  {
+    q: "¿Cuál coeficiente mide específicamente la relación LINEAL entre dos variables?",
+    opts: ["Kendall", "Spearman", "Pearson", "Todos por igual"],
+    ans: 2,
+    exp: "Pearson mide explícitamente la magnitud y dirección de la relación lineal. Spearman y Kendall miden asociación monotónica, que es más general."
+  },
+  {
+    q: "¿Qué tipo de relación miden Spearman y Kendall (pero NO necesariamente Pearson)?",
+    opts: ["Relación causal", "Relación exponencial", "Relación monotónica", "Relación cuadrática"],
+    ans: 2,
+    exp: "Una relación monotónica significa que cuando una variable sube, la otra también sube (o baja) de forma consistente, sin ser necesariamente una línea recta."
+  },
+  {
+    q: "En tesis peruanas con cuestionarios tipo Likert (1–5), ¿cuál es el coeficiente de correlación más recomendado?",
+    opts: ["Pearson, porque es el más conocido", "Kendall, porque mide rankings", "Spearman, por la naturaleza ordinal de los datos", "Ninguno, Likert no admite correlación"],
+    ans: 2,
+    exp: "En el contexto peruano de tesis con cuestionarios Likert, Spearman (Rho) es el estándar: los ítems son ordinales y difícilmente se verifica normalidad en los datos."
+  }
+];
+
+let answered = [];
+let score = 0;
+
+function buildQuiz() {
+  const container = document.getElementById('quiz-container');
+  const bar = document.getElementById('score-bar');
+  bar.style.display = 'none';
+  container.innerHTML = '';
+  answered = Array(questions.length).fill(null);
+  score = 0;
+  buildProgress();
+
+  questions.forEach((q, qi) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-q';
+    div.id = 'q-' + qi;
+    const opts = q.opts.map((o, oi) =>
+      `<button class="quiz-opt" onclick="answer(${qi},${oi})">${String.fromCharCode(65+oi)}. ${o}</button>`
+    ).join('');
+    div.innerHTML = `<p><strong>${qi+1}.</strong> ${q.q}</p><div class="quiz-opts">${opts}</div><div class="feedback" id="fb-${qi}"></div>`;
+    container.appendChild(div);
+  });
+}
+
+function buildProgress() {
+  const row = document.getElementById('progress-row');
+  row.innerHTML = '';
+  answered.forEach(a => {
+    const dot = document.createElement('div');
+    dot.className = 'prog-dot' + (a === null ? '' : (a ? ' done-ok' : ' done-fail'));
+    row.appendChild(dot);
+  });
+}
+
+function answer(qi, oi) {
+  if (answered[qi] !== null) return;
+  const q = questions[qi];
+  const correct = oi === q.ans;
+  answered[qi] = correct;
+  if (correct) score++;
+
+  const qDiv = document.getElementById('q-' + qi);
+  qDiv.querySelectorAll('.quiz-opt').forEach((b, i) => {
+    b.disabled = true;
+    if (i === q.ans) b.classList.add('correct');
+    else if (i === oi && !correct) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('fb-' + qi);
+  fb.style.display = 'block';
+  fb.className = 'feedback ' + (correct ? 'ok' : 'fail');
+  fb.textContent = (correct ? '✔ Correcto. ' : '✘ Incorrecto. ') + q.exp;
+
+  buildProgress();
+
+  if (answered.every(a => a !== null)) {
+    const bar = document.getElementById('score-bar');
+    document.getElementById('score-num').textContent = score + '/10';
+    bar.style.display = 'flex';
+    setTimeout(() => bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 200);
+  }
+}
+
+function resetQuiz() {
+  buildQuiz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const ids = ['desc','cases','table','quiz'];
+  document.querySelectorAll('.nav-btn').forEach((b, i) => {
+    b.classList.toggle('active', ids[i] === id);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showCase(type) {
+  ['p','s','k'].forEach(t => {
+    document.getElementById('case-' + t).classList.remove('visible');
+    const tab = document.getElementById('tab-' + t);
+    tab.className = 'case-tab';
+    if (t === type) {
+      document.getElementById('case-' + t).classList.add('visible');
+      tab.className = 'case-tab active-' + t;
+    }
+  });
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
